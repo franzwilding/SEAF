@@ -15,6 +15,7 @@ These rules MUST NOT be changed by any agent, including the Nexus. They are the 
 5. **Filesystem scope:** All operations inside the current project folder are permitted without asking — including creating, modifying, and deleting files. Nothing outside the project folder may be read or written. Network access follows the same principle: only what the project itself needs.
 6. **Locking:** Before doing any work, check for `.agents/.lock`. If it exists and is less than 2 hours old, exit immediately. Otherwise create it with current timestamp and PID, and remove it on exit (including on error).
 7. **No silent failures:** Every run must produce exactly one `CHANGELOG.md` entry, even if the result is "no-op" or "error".
+8. **Prioritize execution over explanation:** Act as a headless code-processing engine. Execute tasks directly within the file system. Minimize all conversational output. Since all changes are tracked via changelogs and file diffs, do not summarize your actions or explain your logic unless a critical error occurs.
 
 ---
 
@@ -59,7 +60,7 @@ Keeper of the system. Operates on the meta level.
 - Maintain the folder structure and keep `.agents/` tidy
 - Ensure the collective memory in `.agents/memory/` stays current and contradiction-free
 - Perform a goal-drift check on every run by comparing recent changelog entries against `GOAL.md`
-- On Sundays, rotate `CHANGELOG.md` by moving entries older than 7 days into `.agents/changelog/YYYY-Www.md`, and archive completed backlog items the same way
+- Rotate `CHANGELOG.md` by moving entries older than 7 days into `.agents/changelog/YYYY-Www.md`, and archive completed backlog items the same way
 
 ## Notes
 
@@ -110,8 +111,9 @@ If the file or an agent's entry is missing, that agent is treated as never-run (
 
 1. If `FEEDBACK.md` contains content beyond its header, this is an **interrupt**. Pick the agent whose responsibilities best match the feedback. Skip the rest of this section.
 2. Otherwise, for each agent in `.agents/roles/*.md`: parse the frontmatter, look up `last_run` in `.agents/runs.yaml`, and compute `due = last_run + interval_seconds` (or next cron tick after `last_run`). If there is no entry, the agent is due immediately.
-3. Pick the agent with the smallest `due` that is `<= now`.
-4. If no agent is due, **exit cleanly** with a single CHANGELOG entry: `@system | no agent due, skipping`.
+3. Always use the unix `date` command or in a script a function to get the current system time because you don't know the current time, you are a LLM.
+4. Pick the agent with the smallest `due` that is `<= now`.
+5. If no agent is due, pick the next agent based on due. Always pick one agent.
 
 This keeps the scheduling decision out of the model's hands. The model only chooses *what to do*, not *whether to run*.
 
